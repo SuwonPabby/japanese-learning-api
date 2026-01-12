@@ -1,0 +1,130 @@
+# ============================================
+# Continuous Deployment - Release to Koyeb
+# ============================================
+# Triggers on release publication (tag: v*)
+# Builds Docker image and deploys to Koyeb
+
+name: CD
+
+on:
+  release:
+    types: [published]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}/backend
+
+jobs:
+  # ============================================
+  # Build and Push Docker Image
+  # ============================================
+  build-and-push:
+    name: Build & Push Docker Image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    outputs:
+      image-tag: ${{ steps.meta.outputs.tags }}
+      image-digest: ${{ steps.build.outputs.digest }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata for Docker
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix=
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push Docker image
+        id: build
+        uses: docker/build-push-action@v5
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          platforms: linux/amd64,linux/arm64
+
+  # ============================================
+  # Deploy to Koyeb
+  # ============================================
+  deploy-to-koyeb:
+    name: Deploy to Koyeb
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    environment: production
+
+    steps:
+      - name: Install Koyeb CLI
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/koyeb/koyeb-cli/master/install.sh | bash
+          echo "$HOME/.koyeb/bin" >> $GITHUB_PATH
+
+      - name: Deploy to Koyeb
+        env:
+          KOYEB_TOKEN: ${{ secrets.KOYEB_API_TOKEN }}
+        run: |
+          # Get the image tag from the release
+          IMAGE_TAG="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.event.release.tag_name }}"
+
+          # Deploy or update the service
+          koyeb service update japanese-backend \
+            --docker "$IMAGE_TAG" \
+            --docker-private-registry-secret ghcr \
+            --env "SUPABASE_URL=@supabase-url" \
+            --env "SUPABASE_KEY=@supabase-key" \
+            --env "GEMINI_API_KEY=@gemini-api-key" \
+            --env "DEBUG=false" \
+            --port 8000:http \
+            --route /:8000 \
+            --checks 8000:http:/health \
+            --regions fra \
+            --instance-type nano \
+            --min-scale 0 \
+            --max-scale 1 \
+            || \
+          koyeb service create japanese-backend \
+            --app japanese-learning \
+            --docker "$IMAGE_TAG" \
+            --docker-private-registry-secret ghcr \
+            --env "SUPABASE_URL=@supabase-url" \
+            --env "SUPABASE_KEY=@supabase-key" \
+            --env "GEMINI_API_KEY=@gemini-api-key" \
+            --env "DEBUG=false" \
+            --port 8000:http \
+            --route /:8000 \
+            --checks 8000:http:/health \
+            --regions fra \
+            --instance-type nano \
+            --min-scale 0 \
+            --max-scale 1
+
+      - name: Verify deployment
+        env:
+          KOYEB_TOKEN: ${{ secrets.KOYEB_API_TOKEN }}
+        run: |
+          echo "Waiting for deployment to be ready..."
+          sleep 30
+          koyeb service describe japanese-backend --app japanese-learning
