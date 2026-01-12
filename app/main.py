@@ -3,11 +3,19 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
+import structlog
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import get_settings
+from app.core.error_handlers import register_exception_handlers
+from app.core.logging import RequestLoggingMiddleware, setup_logging
+
+# Initialize logging early
+settings = get_settings()
+setup_logging(debug=settings.DEBUG)
+logger = structlog.get_logger(__name__)
 
 
 @asynccontextmanager
@@ -17,17 +25,19 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     Handles startup and shutdown events.
     """
     # Startup
-    settings = get_settings()
-    if settings.DEBUG:
-        print(f"Starting {settings.APP_NAME} v{settings.APP_VERSION}")
-        print(f"Supabase configured: {settings.is_supabase_configured}")
-        print(f"Gemini configured: {settings.is_gemini_configured}")
+    logger.info(
+        "Application starting",
+        app_name=settings.APP_NAME,
+        version=settings.APP_VERSION,
+        debug=settings.DEBUG,
+        supabase_configured=settings.is_supabase_configured,
+        gemini_configured=settings.is_gemini_configured,
+    )
 
     yield
 
     # Shutdown
-    if settings.DEBUG:
-        print("Shutting down application...")
+    logger.info("Application shutting down")
 
 
 def create_app() -> FastAPI:
@@ -36,14 +46,18 @@ def create_app() -> FastAPI:
     Returns:
         FastAPI: Configured FastAPI application instance.
     """
-    settings = get_settings()
-
     app = FastAPI(
         title=settings.APP_NAME,
         version=settings.APP_VERSION,
         debug=settings.DEBUG,
         lifespan=lifespan,
     )
+
+    # Register exception handlers
+    register_exception_handlers(app)
+
+    # Add request logging middleware
+    app.add_middleware(RequestLoggingMiddleware)
 
     # CORS middleware - allow all origins for personal project
     app.add_middleware(
@@ -54,7 +68,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    # Health check endpoint
+    # Root health check endpoint
     @app.get("/health", tags=["Health"])
     async def health_check() -> dict[str, str]:
         """Health check endpoint.
