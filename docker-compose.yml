@@ -2,31 +2,23 @@
 # Japanese Learning Backend - Development Docker Compose
 # ============================================
 
+version: '3.8'
+
 services:
-  backend:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: builder  # Use builder stage for development
-    container_name: japanese-backend-dev
+  api:
+    build: .
+    container_name: japanese-learning-api-dev
     ports:
       - "8000:8000"
+    volumes:
+      - ./app:/app/app  # 핫 리로드용
     env_file:
       - .env
     environment:
+      - ENV=development
       - DEBUG=true
       - PYTHONUNBUFFERED=1
-    volumes:
-      # Mount source code for hot reload
-      - ./app:/app/app:ro
-      # Mount pyproject.toml for dependency changes
-      - ./pyproject.toml:/app/pyproject.toml:ro
-    command: >
-      uv run uvicorn app.main:app
-      --host 0.0.0.0
-      --port 8000
-      --reload
-      --reload-dir /app/app
+    command: uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
