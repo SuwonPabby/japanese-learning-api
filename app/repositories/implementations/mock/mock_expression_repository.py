@@ -2,7 +2,7 @@
 
 import random
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.repositories.interfaces.expression_repository import ExpressionRepository
 
@@ -53,7 +53,7 @@ class MockExpressionRepository(ExpressionRepository):
             Created expression with generated ID and timestamps.
         """
         expression_id = data.get("id") or str(uuid.uuid4())
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
 
         expression = {
             "id": expression_id,
@@ -88,7 +88,7 @@ class MockExpressionRepository(ExpressionRepository):
 
         old_expression = self._expressions[id]
         old_lesson_id = old_expression.get("lesson_id")
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
 
         updated_expression = {
             **old_expression,

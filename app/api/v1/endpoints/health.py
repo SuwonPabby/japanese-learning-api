@@ -1,6 +1,6 @@
 """Health check endpoints for monitoring application status."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import structlog
 from fastapi import APIRouter
@@ -122,7 +122,7 @@ async def detailed_health_check() -> dict:
     return {
         "status": overall_status,
         "version": settings.APP_VERSION,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "services": {
             "database": db_status,
             "gemini": gemini_status,

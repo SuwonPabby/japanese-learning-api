@@ -1,7 +1,7 @@
 """Mock implementation of Difficult expression repository for testing."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.repositories.interfaces.difficult_repository import DifficultRepository
 
@@ -53,7 +53,7 @@ class MockDifficultRepository(DifficultRepository):
             Created difficult entry with generated ID and timestamps.
         """
         difficult_id = data.get("id") or str(uuid.uuid4())
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
 
         entry = {
             "id": difficult_id,
@@ -85,7 +85,7 @@ class MockDifficultRepository(DifficultRepository):
         if id not in self._difficult:
             return None
 
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         self._difficult[id] = {
             **self._difficult[id],
             **data,

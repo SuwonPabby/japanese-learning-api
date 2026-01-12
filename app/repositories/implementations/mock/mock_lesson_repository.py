@@ -1,7 +1,7 @@
 """Mock implementation of Lesson repository for testing."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.repositories.interfaces.lesson_repository import LessonRepository
 
@@ -52,7 +52,7 @@ class MockLessonRepository(LessonRepository):
             Created lesson with generated ID and timestamps.
         """
         lesson_id = data.get("id") or str(uuid.uuid4())
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
 
         lesson = {
             "id": lesson_id,
@@ -77,7 +77,7 @@ class MockLessonRepository(LessonRepository):
         if id not in self._lessons:
             return None
 
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         self._lessons[id] = {
             **self._lessons[id],
             **data,
