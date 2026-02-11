@@ -24,10 +24,10 @@ def setup_logging(debug: bool = False) -> None:
     )
 
     # Shared processors for both dev and prod
+    # Note: add_logger_name removed - incompatible with PrintLoggerFactory
     shared_processors: list[structlog.types.Processor] = [
         structlog.contextvars.merge_contextvars,
         structlog.stdlib.add_log_level,
-        structlog.stdlib.add_logger_name,
         structlog.stdlib.PositionalArgumentsFormatter(),
         structlog.processors.TimeStamper(fmt="iso"),
         structlog.processors.StackInfoRenderer(),

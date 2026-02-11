@@ -9,6 +9,7 @@ from google.genai import types
 
 from app.models import ExpressionCreate
 from app.services.interfaces import STTService
+from app.utils.furigana import generate_furigana_html
 
 
 class GeminiSTTService(STTService):
@@ -113,12 +114,15 @@ class GeminiSTTService(STTService):
 
                 expressions = []
                 for item in data:
+                    japanese_text = item.get("japanese", "")
+                    furigana_html = generate_furigana_html(japanese_text) if japanese_text else None
                     expressions.append(
                         ExpressionCreate(
-                            japanese=item.get("japanese", ""),
+                            japanese=japanese_text,
                             korean=item.get("korean", ""),
                             reading=item.get("reading"),
                             notes=item.get("notes"),
+                            furigana_html=furigana_html,
                         )
                     )
                 return expressions

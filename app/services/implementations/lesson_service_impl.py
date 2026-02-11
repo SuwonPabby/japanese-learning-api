@@ -10,6 +10,7 @@ from app.models import (
 )
 from app.repositories.interfaces import ExpressionRepository, LessonRepository
 from app.services.interfaces import LessonService
+from app.utils.furigana import generate_furigana_html
 
 
 class LessonServiceImpl(LessonService):
@@ -65,9 +66,15 @@ class LessonServiceImpl(LessonService):
             return None
 
         expressions = lesson_data.pop("expressions", [])
+        # 동적으로 furigana_html 생성
+        expression_responses = []
+        for expr in expressions:
+            expr["furigana_html"] = generate_furigana_html(expr.get("japanese", ""))
+            expression_responses.append(ExpressionResponse(**expr))
+        
         return LessonWithExpressions(
             **lesson_data,
-            expressions=[ExpressionResponse(**expr) for expr in expressions],
+            expressions=expression_responses,
         )
 
     async def update_lesson(
@@ -109,7 +116,12 @@ class LessonServiceImpl(LessonService):
             List of expressions.
         """
         expressions = await self._expression_repo.get_by_lesson_id(lesson_id)
-        return [ExpressionResponse(**expr) for expr in expressions]
+        # 동적으로 furigana_html 생성
+        result = []
+        for expr in expressions:
+            expr["furigana_html"] = generate_furigana_html(expr.get("japanese", ""))
+            result.append(ExpressionResponse(**expr))
+        return result
 
     async def batch_create_expressions(
         self, data: ExpressionBatchCreate
@@ -127,4 +139,6 @@ class LessonServiceImpl(LessonService):
             for expr in data.expressions
         ]
         results = await self._expression_repo.batch_create(expressions_data)
+        for expr in results:
+            expr["furigana_html"] = generate_furigana_html(expr.get("japanese", ""))
         return [ExpressionResponse(**expr) for expr in results]

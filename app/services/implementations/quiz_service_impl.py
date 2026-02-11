@@ -5,6 +5,7 @@ import random
 from app.models import QuizData, QuizExpression
 from app.repositories.interfaces import DifficultRepository, ExpressionRepository
 from app.services.interfaces import QuizService
+from app.utils.furigana import generate_furigana_html
 
 
 class QuizServiceImpl(QuizService):
@@ -45,6 +46,7 @@ class QuizServiceImpl(QuizService):
                 japanese=expr["japanese"],
                 korean=expr["korean"],
                 reading=expr.get("reading"),
+                furigana_html=generate_furigana_html(expr.get("japanese", "")),
             )
             for expr in shuffled
         ]
@@ -79,6 +81,7 @@ class QuizServiceImpl(QuizService):
                 japanese=expr["japanese"],
                 korean=expr["korean"],
                 reading=expr.get("reading"),
+                furigana_html=generate_furigana_html(expr.get("japanese", "")),
             )
             for expr in selected
         ]
@@ -112,6 +115,7 @@ class QuizServiceImpl(QuizService):
                 japanese=expr["japanese"],
                 korean=expr["korean"],
                 reading=expr.get("reading"),
+                furigana_html=generate_furigana_html(expr.get("japanese", "")),
             )
             for expr in expressions
         ]

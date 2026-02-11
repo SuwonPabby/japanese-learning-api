@@ -10,6 +10,7 @@ class QuizExpression(BaseModel):
     japanese: str
     korean: str
     reading: str | None = None
+    furigana_html: str | None = None
 
 
 class QuizData(BaseModel):

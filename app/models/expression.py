@@ -12,6 +12,7 @@ class ExpressionCreate(BaseModel):
     korean: str
     reading: str | None = None
     notes: str | None = None
+    furigana_html: str | None = None
 
 
 class ExpressionBatchCreate(BaseModel):
@@ -30,6 +31,7 @@ class ExpressionResponse(BaseModel):
     korean: str
     reading: str | None
     notes: str | None
+    furigana_html: str | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}

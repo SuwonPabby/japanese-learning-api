@@ -3,6 +3,7 @@
 from app.models import DifficultCreate, DifficultResponse, ExpressionResponse
 from app.repositories.interfaces import DifficultRepository, ExpressionRepository
 from app.services.interfaces import DifficultService
+from app.utils.furigana import generate_furigana_html
 
 
 class DifficultServiceImpl(DifficultService):
@@ -44,6 +45,8 @@ class DifficultServiceImpl(DifficultService):
             if updated:
                 # Get expression data
                 expr = await self._expression_repo.get_by_id(data.expression_id)
+                if expr:
+                    expr["furigana_html"] = generate_furigana_html(expr.get("japanese", ""))
                 expression = ExpressionResponse(**expr) if expr else None
                 return DifficultResponse(**updated, expression=expression)
 
@@ -56,6 +59,8 @@ class DifficultServiceImpl(DifficultService):
 
         # Get expression data
         expr = await self._expression_repo.get_by_id(data.expression_id)
+        if expr:
+            expr["furigana_html"] = generate_furigana_html(expr.get("japanese", ""))
         expression = ExpressionResponse(**expr) if expr else None
 
         return DifficultResponse(**result, expression=expression)
@@ -82,6 +87,8 @@ class DifficultServiceImpl(DifficultService):
         result = []
         for entry in entries:
             expr_data = entry.pop("expression", None)
+            if expr_data:
+                expr_data["furigana_html"] = generate_furigana_html(expr_data.get("japanese", ""))
             expression = ExpressionResponse(**expr_data) if expr_data else None
             result.append(DifficultResponse(**entry, expression=expression))
 
@@ -102,6 +109,8 @@ class DifficultServiceImpl(DifficultService):
 
         # Get expression data
         expr = await self._expression_repo.get_by_id(expression_id)
+        if expr:
+            expr["furigana_html"] = generate_furigana_html(expr.get("japanese", ""))
         expression = ExpressionResponse(**expr) if expr else None
 
         return DifficultResponse(**result, expression=expression)
